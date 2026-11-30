@@ -6,7 +6,6 @@ import 'package:jivodsr/core/widgets/status_pill.dart';
 import 'package:jivodsr/features/attendance/domain/entities/attendance_day.dart';
 import 'package:jivodsr/features/attendance/presentation/widgets/attendance_status_style.dart';
 
-/// Today's attendance: date, status, punch times and the Punch out button.
 class TodayCard extends StatelessWidget {
   const TodayCard({super.key, required this.day, required this.onPunchOut});
 
@@ -21,7 +20,7 @@ class TodayCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -33,15 +32,18 @@ class TodayCard extends StatelessWidget {
                     style: AppTextStyles.secondary,
                   ),
                 ),
-                day.status?.pill ??
-                    const StatusPill(
-                      label: 'Not marked',
-                      icon: Icons.schedule,
-                      tone: PillTone.warn,
-                    ),
+
+                // day.status?.pill ??
+                //     const StatusPill(
+                //       label: 'Not marked',
+                //       icon: Icons.schedule,
+                //       tone: PillTone.warn,
+                //     ),
               ],
             ),
+
             const SizedBox(height: 14),
+
             Container(
               decoration: BoxDecoration(
                 border: Border.all(color: AppColors.border),
@@ -60,7 +62,9 @@ class TodayCard extends StatelessWidget {
                         value: punchOut?.hhmm,
                       ),
                     ),
+
                     const VerticalDivider(width: 1, color: AppColors.border),
+
                     Expanded(
                       child: _TimeCell(label: 'Worked', value: day.worked?.hm),
                     ),
@@ -68,7 +72,7 @@ class TodayCard extends StatelessWidget {
                 ),
               ),
             ),
-            // Only while punched in and not yet punched out.
+
             if (punchIn != null && punchOut == null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -93,13 +97,10 @@ class TodayCard extends StatelessWidget {
   }
 }
 
-/// One column of the times box: a small label over a big value.
 class _TimeCell extends StatelessWidget {
   const _TimeCell({required this.label, required this.value});
 
   final String label;
-
-  /// null → shows "--:--" in a faint colour.
   final String? value;
 
   @override
