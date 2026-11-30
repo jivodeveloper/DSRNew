@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jivodsr/core/theme/app_colors.dart';
 import 'package:jivodsr/core/theme/app_text_styles.dart';
-import 'package:jivodsr/core/utils/extensions.dart';
 import 'package:jivodsr/core/widgets/segmented_switch.dart';
 import 'package:jivodsr/features/dashboard/domain/entities/dashboard_progress.dart';
 import 'package:jivodsr/features/dashboard/presentation/providers/dashboard_provider.dart';
@@ -20,12 +19,7 @@ class _ProgressCardState extends ConsumerState<ProgressCard> {
 
   @override
   Widget build(BuildContext context) {
-    final progress = ref.watch(dashboardProgressProvider(_period));
-
-    final title = _period == ProgressPeriod.today
-        ? "Today's progress"
-        : '${DateTime.now().monthName} progress';
-
+    final detailsAsync = ref.watch(userDetailsProvider);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -40,129 +34,91 @@ class _ProgressCardState extends ConsumerState<ProgressCard> {
                   color: AppColors.violet,
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(title, style: AppTextStyles.cardTitle)),
-                TextButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Details are coming soon')),
-                  ),
-                  icon: const Icon(Icons.arrow_forward, size: 17),
-                  label: const Text('Details'),
-                  iconAlignment: IconAlignment.end,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.activeFg,
-                    textStyle: AppTextStyles.label,
+                Expanded(
+                  child: Text(
+                    _period == ProgressPeriod.today
+                        ? "Today's progress"
+                        : 'Monthly progress',
+                    style: AppTextStyles.cardTitle,
                   ),
                 ),
               ],
             ),
-
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             SegmentedSwitch<ProgressPeriod>(
               options: {
                 for (final period in ProgressPeriod.values)
                   period: period.label,
               },
               selected: _period,
-              onChanged: (period) => setState(() => _period = period),
+              onChanged: (period) {
+                setState(() => _period = period);
+              },
             ),
             const SizedBox(height: 12),
-            progress.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
+
+            if (_period == ProgressPeriod.month)
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Could not load progress.',
-                  style: AppTextStyles.secondary,
+                  'Monthly progress is not connected yet.',
                   textAlign: TextAlign.center,
+                  style: AppTextStyles.secondary,
+                ),
+              )
+            else
+              detailsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (error, stackTrace) => Column(
+                  children: [
+                    const Text('Unable to load today’s progress.'),
+                    TextButton(
+                      onPressed: () {
+                        ref.invalidate(userDetailsProvider);
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+                data: (details) => Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      ProgressRow(
+                        title: 'Shops covered',
+                        subtitle: details.totalShops == null
+                            ? '${details.shopsCovered ?? 0} covered'
+                            : '${details.shopsCovered ?? 0} out of ${details.totalShops}',
+                        progress:
+                            details.totalShops != null &&
+                                details.totalShops! > 0
+                            ? ((details.shopsCovered ?? 0) /
+                                      details.totalShops!)
+                                  .clamp(0.0, 1.0)
+                                  .toDouble()
+                            : null,
+                      ),
+                      const Divider(),
+                      ProgressRow(
+                        title: 'Productive calls',
+                        subtitle: details.shopsProductive == null
+                            ? 'Unavailable'
+                            : '${details.shopsProductive} so far',
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              data: (data) => _ProgressRows(progress: data),
-            ),
           ],
         ),
       ),
     );
   }
 }
-
-class _ProgressRows extends StatelessWidget {
-  const _ProgressRows({required this.progress});
-
-  final DashboardProgress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = progress;
-    final isToday = p.period == ProgressPeriod.today;
-    final target = p.target;
-    final projectedShops = p.projected(p.shopsCovered);
-    final projectedCalls = p.projected(p.productiveCalls);
-
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          // Only when the API sends a ₹ target.
-          if (target != null) ...[
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      isToday ? "Today's target" : 'Monthly target',
-                      style: AppTextStyles.secondary,
-                    ),
-                  ),
-                  Text(target.inr, style: AppTextStyles.bigNumber),
-                ],
-              ),
-            ),
-            const Divider(),
-          ],
-          ProgressRow(
-            title: 'Shops covered',
-            subtitle: isToday
-                ? "${p.shopsCovered} of ${p.shopsPlanned} on today's beat · ${p.shopsLeft} left"
-                : '${p.shopsCovered} of ${p.shopsPlanned} · ${p.shopsLeft} left',
-            progress: p.coverage,
-          ),
-          const Divider(),
-          ProgressRow(
-            title: 'Productive calls',
-            subtitle: p.productiveTarget == null
-                ? '${p.productiveCalls} so far'
-                : '${p.productiveCalls} of ${p.productiveTarget} · ${p.productiveLeft} to go',
-            progress: p.productiveProgress,
-          ),
-          // Month only: where they'll end up at the current pace.
-          if (projectedShops != null && projectedCalls != null) ...[
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  const Icon(Icons.speed, size: 16, color: AppColors.textMuted),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Day ${p.dayOfMonth} of ${p.daysInMonth} · at this pace: '
-                      '$projectedShops shops, $projectedCalls productive calls',
-                      style: AppTextStyles.caption,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
+  

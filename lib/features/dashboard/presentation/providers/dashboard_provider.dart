@@ -29,7 +29,7 @@ final dashboardProgressProvider = FutureProvider.autoDispose
           // Real data: month-to-date numbers come with /userDetails.
           final details = await ref.watch(userDetailsProvider.future);
           return DashboardProgress.monthFrom(details);
-
+          
         case ProgressPeriod.today:
           // Fake until the backend has a "today" API.
           await Future.delayed(const Duration(milliseconds: 400));
