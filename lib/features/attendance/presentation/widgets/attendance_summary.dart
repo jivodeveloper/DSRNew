@@ -38,7 +38,6 @@ class AttendanceSummary extends StatelessWidget {
                         '${month.workingDays} working days',
                         style: AppTextStyles.caption,
                       ),
-                      
                     ],
                   ),
                 ),

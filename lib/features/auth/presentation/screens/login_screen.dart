@@ -58,7 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    
+
     setState(() => _isLoading = true);
 
     try {
@@ -166,7 +166,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            
                             Text(
                               'Welcome back',
                               style: TextStyle(
@@ -312,7 +311,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     : const Text('Sign in'),
                               ),
                             ),
-
                           ],
                         ),
                       ),
@@ -330,7 +328,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
-
                 ],
               ),
             ),
@@ -338,6 +335,5 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       ),
     );
-
   }
 }

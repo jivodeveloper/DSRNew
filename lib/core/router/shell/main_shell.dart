@@ -53,7 +53,6 @@ class MainShell extends ConsumerWidget {
         child: SafeArea(
           child: Column(
             children: [
-
               const DrawerHeader(
                 child: Row(
                   children: [
@@ -145,7 +144,6 @@ class MainShell extends ConsumerWidget {
                   ref.read(authControllerProvider.notifier).logout();
                 },
               ),
-              
             ],
           ),
         ),
@@ -176,10 +174,8 @@ class MainShell extends ConsumerWidget {
             selectedIcon: Icon(Icons.event_available),
             label: 'Attendance',
           ),
-          
         ],
       ),
     );
   }
-
 }

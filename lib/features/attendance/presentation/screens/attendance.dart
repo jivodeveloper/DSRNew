@@ -32,7 +32,7 @@ class AttendanceScreen extends ConsumerStatefulWidget {
 class _AttendanceScreenState extends ConsumerState<AttendanceScreen> {
   _AttendanceTab _tab = _AttendanceTab.today;
   bool _isSubmitting = false;
-  
+
   bool _canMark(AttendanceDay today, AttendanceStatus status) {
     if (_isSubmitting) return false;
 

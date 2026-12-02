@@ -6,7 +6,6 @@ abstract interface class ShopsRepository {
     required ShopSection section,
     String? search,
     int? page,
-    int? pageSize
+    int? pageSize,
   });
-  
 }

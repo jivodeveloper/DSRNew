@@ -22,7 +22,7 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
   int? _selectedDistributorId;
   final _quantities = ValueNotifier<Map<int, int>>({});
   bool _submitting = false;
-  
+
   @override
   void dispose() {
     _quantities.dispose();

@@ -3,7 +3,6 @@ import 'package:jivodsr/core/error/app_exception.dart';
 import 'package:jivodsr/features/auth/data/models/login_request_dto.dart';
 
 class AuthRemoteDatasource {
-  
   AuthRemoteDatasource(this._dio);
 
   final Dio _dio;
@@ -18,7 +17,7 @@ class AuthRemoteDatasource {
         // queryParameters: {'user': username, 'password': password},
         data: {'username': username, 'password': password},
       );
-      
+
       final user = LoginResponseDto.fromJson(response.data ?? const {});
 
       // if (user.personId <= 0) {

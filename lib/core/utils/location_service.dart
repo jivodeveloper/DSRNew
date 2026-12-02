@@ -2,11 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 class LocationService {
-
   const LocationService._();
 
   static Future<Position> currentPosition() async {
-
     final enabled = await Geolocator.isLocationServiceEnabled();
 
     if (!enabled) {
@@ -24,7 +22,7 @@ class LocationService {
         'Location permission is blocked. Enable it in app settings.',
       );
     }
-    
+
     if (permission != LocationPermission.whileInUse &&
         permission != LocationPermission.always) {
       throw Exception('Location permission is required for attendance.');
@@ -43,7 +41,5 @@ class LocationService {
           );
 
     return Geolocator.getCurrentPosition(locationSettings: settings);
-
   }
-
 }

@@ -1,5 +1,4 @@
 class Shop {
-
   const Shop({
     required this.retailerId,
     required this.retailerName,

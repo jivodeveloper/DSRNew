@@ -24,7 +24,7 @@ class _ItemsRepository implements ItemsRepository {
   Future<List<ItemCategory>> getCategories() async => [
     const ItemCategory(id: 1, name: 'Oils'),
   ];
-  
+
   @override
   Future<CatalogPage> getItems({int? categoryId, int page = 1}) async =>
       const CatalogPage(

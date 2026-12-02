@@ -11,10 +11,8 @@ final shopsRemoteDatasourceProvider = Provider<ShopsRemoteDatasource>(
 final shopsProvider = FutureProvider.autoDispose.family<ShopPage, ShopSection>((
   ref,
   section,
-){
+) {
   return ref
       .watch(shopsRemoteDatasourceProvider)
       .getShops(section: section, page: 1);
- }
-);
-
+});

@@ -16,9 +16,8 @@ class Shops extends ConsumerStatefulWidget {
   @override
   ConsumerState<Shops> createState() => _ShopsState();
 }
-      
-class _ShopsState extends ConsumerState<Shops> {
 
+class _ShopsState extends ConsumerState<Shops> {
   ShopSection _selectedSection = ShopSection.allShops;
   String get _emptyMessage => switch (_selectedSection) {
     ShopSection.allShops => 'No assigned shops found.',

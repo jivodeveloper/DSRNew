@@ -1,1 +1,1 @@
-enum ShopSection { allShops, beat, distributors,uncovered }
+enum ShopSection { allShops, beat, distributors, uncovered }

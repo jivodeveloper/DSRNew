@@ -4,7 +4,6 @@ import 'package:jivodsr/features/auth/domain/entities/user.dart';
 import 'package:jivodsr/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-
   AuthRepositoryImpl(this._remote, this._storage);
 
   User? _currentUser;
@@ -13,7 +12,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   User? get currentUser => _currentUser;
-  
+
   @override
   Future<bool> hasSession() async {
     return _storage.hasAccessToken();

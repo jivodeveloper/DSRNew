@@ -5,7 +5,7 @@ import 'package:jivodsr/features/shops/domain/repositories/shops_repository.dart
 
 class ShopsRepositoryImpl implements ShopsRepository {
   ShopsRepositoryImpl(this._remote);
-    
+
   final ShopsRemoteDatasource _remote;
 
   @override

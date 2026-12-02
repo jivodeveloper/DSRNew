@@ -3,7 +3,6 @@ import 'package:jivodsr/features/dashboard/domain/entities/user_details.dart';
 import 'package:jivodsr/features/dashboard/domain/repositories/dashboard_repository.dart';
 
 class DashboardRepoImpl implements DashboardRepository {
-  
   Map<String, dynamic>? _userDetails;
 
   Map<String, dynamic>? get userDetails => _userDetails;

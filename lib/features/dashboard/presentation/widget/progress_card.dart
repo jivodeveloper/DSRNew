@@ -121,4 +121,3 @@ class _ProgressCardState extends ConsumerState<ProgressCard> {
     );
   }
 }
-  

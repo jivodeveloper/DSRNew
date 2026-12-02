@@ -15,7 +15,6 @@ class ProfileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    
     final todayPill = ref
         .watch(attendanceMonthProvider)
         .when<Widget?>(

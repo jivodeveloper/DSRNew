@@ -30,7 +30,7 @@ final itemsCategoryFilterProvider =
     NotifierProvider.autoDispose<ItemsCategoryFilter, int?>(
       ItemsCategoryFilter.new,
     );
-    
+
 class ItemsCategoryFilter extends Notifier<int?> {
   @override
   int? build() => null;

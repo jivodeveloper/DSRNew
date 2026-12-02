@@ -9,7 +9,6 @@ import 'package:jivodsr/core/providers/core_providers.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart';
 
 final dioProvider = Provider<Dio>((ref) {
-  
   final dio = Dio(
     BaseOptions(
       baseUrl: Env.baseUrl,
@@ -24,14 +23,15 @@ final dioProvider = Provider<Dio>((ref) {
   );
 
   dio.interceptors.addAll([
-    AuthInterceptors(ref.watch(secureProviders),
-    dio,
-    onSessionExpired: () => 
-    ref.read(authControllerProvider.notifier).logout(),),
+    AuthInterceptors(
+      ref.watch(secureProviders),
+      dio,
+      onSessionExpired: () =>
+          ref.read(authControllerProvider.notifier).logout(),
+    ),
     if (kDebugMode) LoggingInterceptors(),
     ErrorInterceptor(),
   ]);
-  
-  return dio;
 
+  return dio;
 });
