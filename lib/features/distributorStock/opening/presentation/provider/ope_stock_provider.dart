@@ -15,8 +15,9 @@ final openingRepositoryProvider = Provider<DistributorStockRepo>((ref) {
   return DistriRepoImpl(ref.watch(openingStockRemoteDataSource));
 });
 
-final allDistributors = FutureProvider.autoDispose.family<DistributorPage, int>(
-  (ref, page) {
-    return ref.watch(openingRepositoryProvider).getDistributor(page: page);
-  },
-);
+final distributorOptionsProvider =
+    FutureProvider.autoDispose<List<Distributor>>((ref) async {
+      final repository = ref.watch(openingRepositoryProvider);
+      final result = await repository.getDistributor();
+      return result.results;
+    });

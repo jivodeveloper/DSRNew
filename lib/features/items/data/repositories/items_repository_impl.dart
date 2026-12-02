@@ -12,6 +12,6 @@ class ItemsRepositoryImpl implements ItemsRepository {
   Future<List<ItemCategory>> getCategories() => _remote.getCategories();
 
   @override
-  Future<CatalogPage> getItems({required int categoryId, int page = 1}) =>
+  Future<CatalogPage> getItems({int? categoryId, int page = 1}) =>
       _remote.getItems(categoryId: categoryId, page: page);
 }

@@ -62,7 +62,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.items,
         builder: (context, state) => Scaffold(
-          appBar: AppBar(title: const Text('Categories & Items')),
+          appBar: AppBar(title: const Text('Items')),
           body: const ItemsScreen(),
         ),
       ),

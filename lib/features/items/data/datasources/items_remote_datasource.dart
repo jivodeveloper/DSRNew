@@ -18,11 +18,11 @@ class ItemsRemoteDatasource {
     );
   }
 
-  Future<CatalogPage> getItems({required int categoryId, int page = 1}) async {
+  Future<CatalogPage> getItems({int? categoryId, int page = 1}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       'items/',
       queryParameters: {
-        'itemType': categoryId,
+        'itemType': ?categoryId,
         'status': true,
         'page': page,
         'page_size': 15,

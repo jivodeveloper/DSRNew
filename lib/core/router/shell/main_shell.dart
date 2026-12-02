@@ -109,7 +109,7 @@ class MainShell extends ConsumerWidget {
 
               ListTile(
                 leading: const Icon(Icons.category_outlined),
-                title: const Text('Categories & Items'),
+                title: const Text('Items'),
                 onTap: () {
                   Navigator.pop(context);
                   context.push(Routes.items);

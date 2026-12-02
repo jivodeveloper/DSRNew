@@ -8,7 +8,7 @@ class DistriRepoImpl implements DistributorStockRepo {
   final DistributorStockRemoteDatasource _remoteDataSource;
 
   @override
-  Future<DistributorPage> getDistributor({int page = 1}) {
-    return _remoteDataSource.getDistributors(page: page);
+  Future<DistributorPage> getDistributor() {
+    return _remoteDataSource.getDistributors();
   }
 }
