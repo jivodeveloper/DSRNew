@@ -62,6 +62,9 @@ class _Repository implements DistributorStockRepo {
 }
 
 Widget _app(_Repository repository) => ProviderScope(
+  // Riverpod 3 automatically retries failed providers (up to 10 times).
+  // Turn that off so the test only counts the manual "Retry" tap.
+  retry: (retryCount, error) => null,
   overrides: [
     openingRepositoryProvider.overrideWithValue(repository),
     itemsRepositoryProvider.overrideWithValue(_ItemsRepository()),
