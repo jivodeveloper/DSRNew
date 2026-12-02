@@ -1,6 +1,6 @@
-import 'dart:math';
-
 import 'package:jivodsr/features/dashboard/domain/entities/user_details.dart';
+
+import 'dart:math';
 
 enum ProgressPeriod {
   today('Today'),

@@ -1,0 +1,95 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jivodsr/features/attendance/data/datasources/attendance_remote_datasource.dart';
+
+void main() {
+  test(
+    'promoter picker reads retailer fields from the assigned shops API',
+    () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            expect(options.path, 'attendance/user/shops/');
+            handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: [
+                  {
+                    'retailerId': 33266,
+                    'retailerName': 'Example store',
+                    'address': null,
+                    'latitude': null,
+                    'longitude': null,
+                  },
+                ],
+              ),
+            );
+          },
+        ),
+      );
+
+      final shops = await AttendanceRemoteDatasource(dio).getPromoterShops();
+      expect(shops, [(id: 33266, name: 'Example store')]);
+    },
+  );
+
+  test('SO picker continues to read beat fields from the beats API', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          expect(options.path, 'attendance/user/beats/');
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: [
+                {'beatId': 192, 'beatName': 'Example beat'},
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    final beats = await AttendanceRemoteDatasource(dio).getBeats();
+    expect(beats, [(id: 192, name: 'Example beat')]);
+  });
+
+  test('promoter punch sends retailer and selfie without a beat', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          expect(options.path, 'attendance/user/punch/');
+          final form = options.data as FormData;
+          final fields = Map.fromEntries(form.fields);
+          expect(fields['status'], 'P');
+          expect(fields['retailerId'], '33266');
+          expect(fields['accuracy'], '0.0');
+          expect(fields.containsKey('beatId'), isFalse);
+          expect(form.files.single.key, 'imgpath');
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 201,
+              data: {'result': 'DONE', 'punch': {}},
+            ),
+          );
+        },
+      ),
+    );
+
+    await AttendanceRemoteDatasource(dio).punch(
+      status: 'P',
+      personId: 100,
+      retailerId: 33266,
+      latitude: 30.7,
+      longitude: 76.7,
+      accuracy: 0,
+      selfie: MultipartFile.fromBytes([1, 2, 3], filename: 'selfie.jpg'),
+    );
+  });
+}

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jivodsr/core/error/app_exception.dart';
-import 'package:jivodsr/core/router/routes.dart';
 import 'package:jivodsr/core/theme/app_text_styles.dart';
 import 'package:jivodsr/core/widgets/skeleton.dart';
 import 'package:jivodsr/features/dashboard/presentation/providers/dashboard_provider.dart';
-import 'package:jivodsr/features/dashboard/presentation/widget/go_to_card.dart';
 import 'package:jivodsr/features/dashboard/presentation/widget/profile_card.dart';
 import 'package:jivodsr/features/dashboard/presentation/widget/progress_card.dart';
 import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
@@ -14,10 +11,9 @@ import 'package:jivodsr/features/attendance/presentation/providers/attendance_pr
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  /// Pull-to-refresh: reload every card on the dashboard.
   Future<void> _refresh(WidgetRef ref) {
-    ref.invalidate(dashboardProgressProvider); // both Today and This month
-    ref.invalidate(attendanceMonthProvider); // the Present pill
+    ref.invalidate(dashboardProgressProvider);
+    ref.invalidate(attendanceMonthProvider);
     return ref.refresh(userDetailsProvider.future);
   }
 
@@ -55,28 +51,29 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const ProgressCard(),
                 const SizedBox(height: 12),
-                GoToCard(
-                  items: [
-                    GoToItem(
-                      icon: Icons.event_available_outlined,
-                      title: 'Attendance',
-                      subtitle: 'Punch in, punch out and monthly summary',
-                      onTap: () => context.go(Routes.attendance),
-                    ),
-                    GoToItem(
-                      icon: Icons.add_shopping_cart_outlined,
-                      title: 'New order',
-                      subtitle: 'Take an order at a shop',
-                      onTap: () => _comingSoon(context, 'New order'),
-                    ),
-                    GoToItem(
-                      icon: Icons.storefront_outlined,
-                      title: 'Shops',
-                      subtitle: 'Shops on your beats',
-                      onTap: () => context.go(Routes.shops),
-                    ),
-                  ],
-                ),
+
+                // GoToCard(
+                //   items: [
+                //     GoToItem(
+                //       icon: Icons.event_available_outlined,
+                //       title: 'Attendance',
+                //       subtitle: 'Punch in, punch out and monthly summary',
+                //       onTap: () => context.go(Routes.attendance),
+                //     ),
+                //     GoToItem(
+                //       icon: Icons.add_shopping_cart_outlined,
+                //       title: 'New order',
+                //       subtitle: 'Take an order at a shop',
+                //       onTap: () => _comingSoon(context, 'New order'),
+                //     ),
+                //     GoToItem(
+                //       icon: Icons.storefront_outlined,
+                //       title: 'Shops',
+                //       subtitle: 'Shops on your beats',
+                //       onTap: () => context.go(Routes.shops),
+                //     ),
+                //   ],
+                // ),
               ],
             ),
           ),
@@ -85,6 +82,8 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  // Kept for the "New order" shortcut that is commented out above.
+  // ignore: unused_element
   void _comingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
