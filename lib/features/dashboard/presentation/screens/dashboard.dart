@@ -20,7 +20,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userDetails = ref.watch(userDetailsProvider);
-    
+
     return RefreshIndicator(
       onRefresh: () => _refresh(ref),
       child: ListView(
@@ -51,7 +51,7 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
                 const ProgressCard(),
                 const SizedBox(height: 12),
-                
+
                 // GoToCard(
                 //   items: [
                 //     GoToItem(
@@ -82,6 +82,8 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
+  // Kept for the "New order" shortcut that is commented out above.
+  // ignore: unused_element
   void _comingSoon(BuildContext context, String feature) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -94,7 +96,7 @@ class _ErrorCard extends StatelessWidget {
 
   final String message;
   final VoidCallback onRetry;
-  
+
   @override
   Widget build(BuildContext context) {
     return Card(

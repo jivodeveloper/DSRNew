@@ -19,13 +19,13 @@ class ShopsRemoteDatasource {
       ShopSection.distributors => 'sales/user/distributors/',
       ShopSection.uncovered => 'sales/user/uncovered-shops/',
     };
-    
+
     final response = await _dio.get<Map<String, dynamic>>(
       path,
       queryParameters: {
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-        if (page != null) 'page': page,
-        if (pageSize != null) 'page_size': pageSize,
+        'page': ?page,
+        'page_size': ?pageSize,
       },
     );
 
@@ -37,6 +37,4 @@ class ShopsRemoteDatasource {
 
     return ShopPage.fromJson(data);
   }
-
-  
 }

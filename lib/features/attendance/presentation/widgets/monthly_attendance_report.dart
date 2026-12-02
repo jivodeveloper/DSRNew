@@ -215,6 +215,8 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+// Kept for the legend that is commented out above.
+// ignore: unused_element
 class _LegendItem extends StatelessWidget {
   const _LegendItem({required this.status});
 

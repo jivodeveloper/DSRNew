@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jivodsr/core/theme/app_colors.dart';
 import 'package:jivodsr/core/theme/app_text_styles.dart';
 import 'package:jivodsr/core/utils/extensions.dart';
-import 'package:jivodsr/core/widgets/status_pill.dart';
 import 'package:jivodsr/features/attendance/domain/entities/attendance_day.dart';
-import 'package:jivodsr/features/attendance/presentation/widgets/attendance_status_style.dart';
 
 class TodayCard extends StatelessWidget {
   const TodayCard({super.key, required this.day, required this.onPunchOut});

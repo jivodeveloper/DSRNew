@@ -24,8 +24,6 @@ class MarkAttendanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final current = this.current;
-
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(

@@ -91,18 +91,18 @@ class AuthInterceptors extends Interceptor {
   }
 
   @override
-  void onError(DioException error, ErrorInterceptorHandler handler) async {
-    final request = error.requestOptions;
+  void onError(DioException err, ErrorInterceptorHandler handler) async {
+    final request = err.requestOptions;
 
-    if (error.response?.statusCode != 401 || _isPublic(request)) {
-      handler.next(error);
+    if (err.response?.statusCode != 401 || _isPublic(request)) {
+      handler.next(err);
       return;
     }
 
     try {
       if (request.extra['authRetried'] == true) {
         await onSessionExpired();
-        handler.next(error);
+        handler.next(err);
         return;
       }
 
