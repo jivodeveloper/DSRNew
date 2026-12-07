@@ -1,8 +1,37 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jivodsr/features/attendance/data/datasources/attendance_remote_datasource.dart';
+import 'package:jivodsr/features/attendance/data/repositories/attendance_repository_impl.dart';
 
 void main() {
+  for (final attendanceId in <int?>[101, null]) {
+    test('today preserves attendance ID $attendanceId from punches', () async {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {
+                'date': '2026-12-07',
+                'status': attendanceId == null ? null : 'P',
+                'punches': [
+                  if (attendanceId != null) {'id': attendanceId, 'status': 'P'},
+                ],
+              },
+            ),
+          ),
+        ),
+      );
+
+      final day = await AttendanceRepositoryImpl(
+        AttendanceRemoteDatasource(dio),
+      ).getToday();
+      expect(day.attendanceId, attendanceId);
+    });
+  }
+
   test(
     'promoter picker reads retailer fields from the assigned shops API',
     () async {

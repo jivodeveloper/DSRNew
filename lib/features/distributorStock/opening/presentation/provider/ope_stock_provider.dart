@@ -21,3 +21,11 @@ final distributorOptionsProvider =
       final result = await repository.getDistributor();
       return result.results;
     });
+
+final saveOpeningStockProvider =
+    FutureProvider.autoDispose.family<DistributorPage, Map<String, dynamic>>(
+        (ref, data) async {
+  final repository = ref.watch(openingRepositoryProvider);
+  final result = await repository.saveOpeningStock(data);
+  return result;
+});

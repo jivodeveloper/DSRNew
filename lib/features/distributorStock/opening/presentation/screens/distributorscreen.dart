@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jivodsr/core/router/routes.dart';
+import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:jivodsr/core/error/app_exception.dart';
 import 'package:jivodsr/core/theme/app_colors.dart';
 import 'package:jivodsr/core/theme/app_text_styles.dart';
@@ -39,8 +42,6 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
     _quantities.value = next;
   }
 
-  /// Opens the distributor picker as a bottom sheet — the same style
-  /// the Attendance screen uses for choosing a shop/beat.
   Future<void> _pickDistributor(
     List<Distributor> options,
     Distributor? selected,
@@ -71,6 +72,7 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
   }
 
   Future<void> _submit(Distributor distributor) async {
+    if (ref.read(attendanceTodayProvider).value?.attendanceId == null) return;
     final quantities = _quantities.value;
     final totalQty = quantities.values.fold<int>(0, (sum, q) => sum + q);
     final confirmed = await showDialog<bool>(
@@ -93,12 +95,21 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
         ],
       ),
     );
+
+    final payload = <String, dynamic>{
+      'distributor_id': distributor.id,
+      'items': quantities.entries.map((entry) {
+        return {'item_id': entry.key, 'quantity': entry.value};
+      }).toList(),
+    };
+
     if (!mounted || confirmed != true) return;
+    if (ref.read(attendanceTodayProvider).value?.attendanceId == null) return;
 
     setState(() => _submitting = true);
     try {
-      // TODO: call the opening-stock submit API here once the endpoint is
-      // known, e.g. repo.submitOpeningStock(distributor.id, quantities).
+      await ref.read(openingRepositoryProvider).saveOpeningStock(payload);
+
       await Future<void>.delayed(const Duration(milliseconds: 300));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -113,6 +124,37 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
 
   @override
   Widget build(BuildContext context) {
+    final attendance = ref.watch(attendanceTodayProvider);
+    Widget? attendanceMessage;
+    if (attendance.isLoading) {
+      attendanceMessage = const Center(child: CircularProgressIndicator());
+    } else if (attendance.hasError) {
+      attendanceMessage = _CenteredMessage(
+        icon: Icons.wifi_off_rounded,
+        title: 'Unable to check today’s attendance.',
+        action: OutlinedButton(
+          onPressed: () => ref.invalidate(attendanceTodayProvider),
+          child: const Text('Retry'),
+        ),
+      );
+    } else if (attendance.requireValue.attendanceId == null) {
+      attendanceMessage = _CenteredMessage(
+        icon: Icons.event_available_outlined,
+        title: 'Mark attendance first',
+        message: 'Mark today’s attendance to enter opening stock.',
+        action: FilledButton(
+          onPressed: () => context.go(Routes.attendance),
+          child: const Text('Mark attendance'),
+        ),
+      );
+    }
+    if (attendanceMessage != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Stock & Distributors')),
+        body: attendanceMessage,
+      );
+    }
+
     final provider = distributorOptionsProvider;
     final distributors = ref.watch(provider);
 
@@ -554,7 +596,6 @@ class _DistributorTile extends StatelessWidget {
   }
 }
 
-/// Quantity input shown at the bottom of each item card.
 class _QuantityField extends StatelessWidget {
   const _QuantityField({
     super.key,

@@ -3,6 +3,7 @@ import 'package:jivodsr/features/attendance/domain/entities/attendance_status.da
 class AttendanceDay {
   const AttendanceDay({
     required this.date,
+    this.attendanceId,
     this.status,
     this.punchIn,
     this.punchOut,
@@ -11,6 +12,7 @@ class AttendanceDay {
   });
 
   final DateTime date;
+  final int? attendanceId;
   final AttendanceStatus? status;
   final DateTime? punchIn;
   final DateTime? punchOut;

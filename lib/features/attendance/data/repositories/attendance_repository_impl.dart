@@ -78,6 +78,11 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
 
     return AttendanceDay(
       date: DateTime.parse(json['date'] as String),
+      attendanceId: punches
+          .map((punch) => (punch as Map)['id'])
+          .whereType<num>()
+          .map((id) => id.toInt())
+          .firstOrNull,
       status: status,
       punchIn: parseTime(json['punchIn']),
       punchOut: parseTime(json['punchOut']),

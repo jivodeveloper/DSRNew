@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jivodsr/features/attendance/domain/entities/attendance_day.dart';
+import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:jivodsr/core/error/app_exception.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_controller.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart';
@@ -40,6 +42,10 @@ class _Repository implements DistributorStockRepo {
   bool empty = false;
 
   @override
+  Future<DistributorPage> saveOpeningStock(Map<String, dynamic> data) async =>
+      const DistributorPage(count: 0, results: []);
+
+  @override
   Future<DistributorPage> getDistributor() async {
     requestCount++;
     if (fail) throw const NetworkException();
@@ -61,11 +67,22 @@ class _Repository implements DistributorStockRepo {
   }
 }
 
-Widget _app(_Repository repository) => ProviderScope(
+Widget _app(
+  _Repository repository, {
+  int? attendanceId = 101,
+  bool attendanceFails = false,
+}) => ProviderScope(
   // Riverpod 3 automatically retries failed providers (up to 10 times).
   // Turn that off so the test only counts the manual "Retry" tap.
   retry: (retryCount, error) => null,
   overrides: [
+    attendanceTodayProvider.overrideWith((ref) async {
+      if (attendanceFails) throw const NetworkException();
+      return AttendanceDay(
+        date: DateTime(2026, 12, 7),
+        attendanceId: attendanceId,
+      );
+    }),
     openingRepositoryProvider.overrideWithValue(repository),
     itemsRepositoryProvider.overrideWithValue(_ItemsRepository()),
     authControllerProvider.overrideWith(_Authenticated.new),
@@ -89,6 +106,31 @@ final _allOptions = find.byWidgetPredicate(
 );
 
 void main() {
+  testWidgets('blocks opening stock when today has no attendance ID', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    await tester.pumpWidget(_app(repository, attendanceId: null));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mark attendance first'), findsOneWidget);
+    expect(find.text('Mark attendance'), findsOneWidget);
+    expect(find.byKey(const ValueKey('distributor-selector')), findsNothing);
+    expect(repository.requestCount, 0);
+  });
+
+  testWidgets('blocks opening stock when checking attendance fails', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    await tester.pumpWidget(_app(repository, attendanceFails: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unable to check today’s attendance.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(repository.requestCount, 0);
+  });
+
   testWidgets(
     'dropdown filters the returned distributors and shows the selection',
     (tester) async {

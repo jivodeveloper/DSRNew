@@ -11,4 +11,9 @@ class DistriRepoImpl implements DistributorStockRepo {
   Future<DistributorPage> getDistributor() {
     return _remoteDataSource.getDistributors();
   }
+
+  @override
+  Future<DistributorPage> saveOpeningStock(Map<String, dynamic> data) {
+    return _remoteDataSource.saveOpeningStock(data);
+  }
 }
