@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 import 'package:jivodsr/core/router/routes.dart';
 import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:jivodsr/core/error/app_exception.dart';
@@ -10,9 +12,11 @@ import 'package:jivodsr/core/theme/app_text_styles.dart';
 import 'package:jivodsr/core/widgets/skeleton.dart';
 import 'package:jivodsr/core/widgets/tone_icon.dart';
 import 'package:jivodsr/features/distributorStock/opening/domain/enities/distributor.dart';
+import 'package:jivodsr/features/distributorStock/opening/domain/enities/opening_stock_submission.dart';
 import 'package:jivodsr/features/distributorStock/opening/presentation/provider/ope_stock_provider.dart';
 import 'package:jivodsr/features/items/presentation/providers/items_providers.dart';
 import 'package:jivodsr/features/items/presentation/screens/items_screen.dart';
+import 'package:jivodsr/features/items/domain/entities/catalog_item.dart';
 
 class Distributorscreen extends ConsumerStatefulWidget {
   const Distributorscreen({super.key});
@@ -24,7 +28,91 @@ class Distributorscreen extends ConsumerStatefulWidget {
 class _DistributorscreenState extends ConsumerState<Distributorscreen> {
   int? _selectedDistributorId;
   final _quantities = ValueNotifier<Map<int, int>>({});
+  final _quantityUnits = <int, String>{};
   bool _submitting = false;
+  bool _pickingAttachment = false;
+  XFile? _attachment;
+  Uint8List? _attachmentBytes;
+  String? _requestId;
+  int _draftVersion = 0;
+
+  void _refresh() {
+    if (_submitting || _pickingAttachment) return;
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).clearSnackBars();
+    _quantities.value = {};
+    _quantityUnits.clear();
+    setState(() {
+      _selectedDistributorId = null;
+      _attachment = null;
+      _attachmentBytes = null;
+      _requestId = null;
+      _draftVersion++;
+    });
+    ref.invalidate(distributorOptionsProvider);
+  }
+
+  Future<void> _pickAttachment() async {
+    if (_submitting || _pickingAttachment) return;
+    setState(() => _pickingAttachment = true);
+    try {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined),
+                title: const Text('Take photo'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: const Text('Choose from gallery'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || source == null) return;
+      final photo = await ref
+          .read(openingStockImagePickerProvider)
+          .pickImage(
+            source: source,
+            maxWidth: 1600,
+            maxHeight: 1600,
+            imageQuality: 80,
+            requestFullMetadata: false,
+          );
+      if (!mounted || photo == null) return;
+      if (await photo.length() > 5 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Choose a photo of 5 MB or smaller.')),
+        );
+        return;
+      }
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _attachment = photo;
+        _attachmentBytes = bytes;
+        _requestId = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to attach photo. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _pickingAttachment = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -32,12 +120,22 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
     super.dispose();
   }
 
-  void _setQuantity(int itemId, int? qty) {
+  void _setQuantity(CatalogItem item, int? qty) {
+    if (_submitting) return;
+    final itemId = item.id;
+    final unit = _stockUnit(item);
+    if (unit == null) return;
+    if (_quantities.value[itemId] != (qty != null && qty > 0 ? qty : null)) {
+      _requestId = null;
+    }
+    if (_quantityUnits[itemId] != unit) _requestId = null;
     final next = Map<int, int>.of(_quantities.value);
     if (qty == null || qty <= 0) {
       next.remove(itemId);
+      _quantityUnits.remove(itemId);
     } else {
       next[itemId] = qty;
+      _quantityUnits[itemId] = unit;
     }
     _quantities.value = next;
   }
@@ -68,12 +166,26 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
     if (!mounted || id == null || id == _selectedDistributorId) return;
     // Quantities belong to one distributor, so clear them on change.
     _quantities.value = {};
-    setState(() => _selectedDistributorId = id);
+    _quantityUnits.clear();
+    setState(() {
+      _selectedDistributorId = id;
+      _attachment = null;
+      _attachmentBytes = null;
+      _requestId = null;
+    });
   }
 
   Future<void> _submit(Distributor distributor) async {
+    if (_submitting || _pickingAttachment) return;
+    if (_attachment == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Attach a photo before submitting.')),
+      );
+      return;
+    }
     if (ref.read(attendanceTodayProvider).value?.attendanceId == null) return;
     final quantities = _quantities.value;
+    if (quantities.isEmpty) return;
     final totalQty = quantities.values.fold<int>(0, (sum, q) => sum + q);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -96,25 +208,59 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
       ),
     );
 
-    final payload = <String, dynamic>{
-      'distributor_id': distributor.id,
-      'items': quantities.entries.map((entry) {
-        return {'item_id': entry.key, 'quantity': entry.value};
-      }).toList(),
-    };
-
     if (!mounted || confirmed != true) return;
+    final attachment = _attachment;
+    final attachmentBytes = _attachmentBytes;
+    if (attachment == null || attachmentBytes == null) return;
     if (ref.read(attendanceTodayProvider).value?.attendanceId == null) return;
+
+    final submission = OpeningStockSubmission(
+      payload: {
+        'requestId': _requestId ??= const Uuid().v4(),
+        'kind': 'primary',
+        'distributor': distributor.id,
+        'remarks': 'Stock received',
+        'lines': quantities.entries
+            .map(
+              (entry) => {
+                'item': entry.key,
+                'quantity': entry.value.toString(),
+                'unit': _quantityUnits[entry.key]!,
+              },
+            )
+            .toList(),
+      },
+      billBytes: attachmentBytes,
+      billFilename: attachment.name,
+    );
 
     setState(() => _submitting = true);
     try {
-      await ref.read(openingRepositoryProvider).saveOpeningStock(payload);
+      await ref.read(openingRepositoryProvider).saveOpeningStock(submission);
 
-      await Future<void>.delayed(const Duration(milliseconds: 300));
       if (!mounted) return;
+      _quantities.value = {};
+      _quantityUnits.clear();
+      setState(() {
+        _attachment = null;
+        _attachmentBytes = null;
+        _requestId = null;
+        _draftVersion++;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Opening stock submitted for ${distributor.name}'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is AppException
+                ? error.message
+                : 'Unable to save opening stock. Please try again.',
+          ),
         ),
       );
     } finally {
@@ -164,9 +310,9 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh distributors',
-            onPressed: distributors.isLoading
+            onPressed: distributors.isLoading || _submitting || _pickingAttachment
                 ? null
-                : () => ref.invalidate(provider),
+                : _refresh,
             icon: const Icon(Icons.refresh_rounded),
           ),
           const SizedBox(width: 8),
@@ -215,7 +361,10 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
                   padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
                   child: _DistributorBar(
                     selected: selected,
-                    enabled: options.isNotEmpty,
+                    enabled:
+                        options.isNotEmpty &&
+                        !_submitting &&
+                        !_pickingAttachment,
                     onTap: () => _pickDistributor(options, selected),
                   ),
                 ),
@@ -232,7 +381,7 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
                                     'and see its items.',
                         )
                       : ProviderScope(
-                          key: ValueKey(selected.id),
+                          key: ValueKey('${selected.id}-$_draftVersion'),
                           overrides: [
                             itemsCategoryFilterProvider.overrideWith(
                               ItemsCategoryFilter.new,
@@ -241,26 +390,93 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
                               ItemsListController.new,
                             ),
                           ],
-                          child: ItemsScreen(
-                            itemFooterBuilder: (item) => _QuantityField(
-                              key: ValueKey('qty-${item.id}'),
-                              initialValue: _quantities.value[item.id],
-                              onChanged: (qty) => _setQuantity(item.id, qty),
+                          child: AbsorbPointer(
+                            absorbing: _submitting,
+                            child: ItemsScreen(
+                              itemFooterBuilder: (item) => _QuantityField(
+                                key: ValueKey('qty-${item.id}'),
+                                initialValue: _quantities.value[item.id],
+                                unit: _stockUnit(item),
+                                onChanged: (qty) => _setQuantity(item, qty),
+                              ),
                             ),
                           ),
                         ),
                 ),
-                if (selected != null)
+                if (selected != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        if (_attachmentBytes != null) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.memory(
+                              _attachmentBytes!,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, error, stackTrace) =>
+                                  const Icon(Icons.image_outlined),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          child: Text(
+                            _attachment?.name ??
+                                'Photo attachment required · Up to 5 MB',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.caption,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _submitting || _pickingAttachment
+                              ? null
+                              : _pickAttachment,
+                          icon: const Icon(Icons.attach_file),
+                          label: Text(
+                            _pickingAttachment
+                                ? 'Opening…'
+                                : _attachment == null
+                                ? 'Attach'
+                                : 'Replace',
+                          ),
+                        ),
+                        if (_attachment != null)
+                          IconButton(
+                            tooltip: 'Remove attachment',
+                            onPressed: _submitting || _pickingAttachment
+                                ? null
+                                : () => setState(() {
+                                    _attachment = null;
+                                    _attachmentBytes = null;
+                                    _requestId = null;
+                                  }),
+                            icon: const Icon(Icons.close),
+                          ),
+                      ],
+                    ),
+                  ),
                   ValueListenableBuilder<Map<int, int>>(
                     valueListenable: _quantities,
                     builder: (context, quantities, _) => _SubmitBar(
                       itemCount: quantities.length,
+                      hasAttachment: _attachment != null,
                       submitting: _submitting,
-                      onSubmit: quantities.isEmpty
+                      onSubmit:
+                          quantities.isEmpty ||
+                              _pickingAttachment ||
+                              _attachment == null
                           ? null
                           : () => _submit(selected),
                     ),
                   ),
+                ],
               ],
             ),
           );
@@ -600,10 +816,12 @@ class _QuantityField extends StatelessWidget {
   const _QuantityField({
     super.key,
     required this.initialValue,
+    required this.unit,
     required this.onChanged,
   });
 
   final int? initialValue;
+  final String? unit;
   final ValueChanged<int?> onChanged;
 
   @override
@@ -621,10 +839,16 @@ class _QuantityField extends StatelessWidget {
           color: AppColors.textMuted,
         ),
         const SizedBox(width: 6),
-        Expanded(child: Text('Opening qty', style: AppTextStyles.secondary)),
+        Expanded(
+          child: Text(
+            unit == null ? 'Stock unit unavailable' : 'Opening qty ($unit)',
+            style: AppTextStyles.secondary,
+          ),
+        ),
         SizedBox(
           width: 110,
           child: TextFormField(
+            enabled: unit != null,
             initialValue: initialValue?.toString(),
             keyboardType: TextInputType.number,
             textAlign: TextAlign.center,
@@ -659,11 +883,13 @@ class _QuantityField extends StatelessWidget {
 class _SubmitBar extends StatelessWidget {
   const _SubmitBar({
     required this.itemCount,
+    required this.hasAttachment,
     required this.submitting,
     required this.onSubmit,
   });
 
   final int itemCount;
+  final bool hasAttachment;
   final bool submitting;
   final VoidCallback? onSubmit;
 
@@ -671,6 +897,8 @@ class _SubmitBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hint = itemCount == 0
         ? 'Enter quantities to submit'
+        : !hasAttachment
+        ? 'Attach a photo to submit'
         : '$itemCount item${itemCount == 1 ? '' : 's'} entered';
 
     return Container(
@@ -770,3 +998,8 @@ String _detailsOf(Distributor distributor) => [
   distributor.label,
   distributor.state,
 ].whereType<String>().where((value) => value.trim().isNotEmpty).join(' · ');
+
+String? _stockUnit(CatalogItem item) {
+  final unit = item.unitName?.trim().toUpperCase();
+  return unit == 'BOX' || unit == 'PCS' ? unit : null;
+}
