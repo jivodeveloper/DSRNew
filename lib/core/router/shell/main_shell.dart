@@ -5,6 +5,8 @@ import 'package:jivodsr/core/router/routes.dart';
 import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart';
 import 'package:jivodsr/features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'package:jivodsr/features/items/presentation/providers/items_providers.dart';
+import 'package:jivodsr/features/salesentry/presentation/providers/sales_refresh_provider.dart';
 
 class MainShell extends ConsumerWidget {
   const MainShell({
@@ -37,18 +39,27 @@ class MainShell extends ConsumerWidget {
     final currentIndex = navigationShell.currentIndex;
     final details = ref.watch(userDetailsProvider).value;
     final isPromoter = details?.isPromoter ?? false;
-    final salesLabel = details == null
-        ? 'Sales'
-        : isPromoter
-        ? 'Sales Entry'
-        : 'Shops';
-    final salesIcon = isPromoter
-        ? Icons.receipt_long_outlined
-        : Icons.storefront_outlined;
+    const salesLabel = 'Sales Entry';
+    const salesIcon = Icons.receipt_long_outlined;
     final titles = ['Dashboard', salesLabel, 'Attendance'];
 
     return Scaffold(
-      appBar: AppBar(title: Text(titles[currentIndex])),
+      appBar: AppBar(
+        title: Text(titles[currentIndex]),
+        actions: [
+          if (currentIndex == 1 && isPromoter)
+            IconButton(
+              tooltip: 'Refresh sales entry',
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ref.invalidate(itemCategoriesProvider);
+                ref.read(promoterSalesRefreshProvider.notifier).refresh();
+              },
+            ),
+        ],
+      ),
       drawer: Drawer(
         child: SafeArea(
           child: Column(
@@ -163,9 +174,7 @@ class MainShell extends ConsumerWidget {
 
           NavigationDestination(
             icon: Icon(salesIcon),
-            selectedIcon: Icon(
-              isPromoter ? Icons.receipt_long : Icons.storefront,
-            ),
+            selectedIcon: const Icon(Icons.receipt_long),
             label: salesLabel,
           ),
 
