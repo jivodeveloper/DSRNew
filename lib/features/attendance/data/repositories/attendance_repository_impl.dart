@@ -83,6 +83,17 @@ class AttendanceRepositoryImpl implements AttendanceRepository {
           .whereType<num>()
           .map((id) => id.toInt())
           .firstOrNull,
+      retailerId:
+          (json['retailerId'] as num?)?.toInt() ??
+          punches
+              .whereType<Map>()
+              .where(
+                (punch) => punch['status'] == 'P' || punch['status'] == 'HD',
+              )
+              .map((punch) => punch['retailerId'] ?? punch['retailer'])
+              .whereType<num>()
+              .map((id) => id.toInt())
+              .firstOrNull,
       status: status,
       punchIn: parseTime(json['punchIn']),
       punchOut: parseTime(json['punchOut']),
