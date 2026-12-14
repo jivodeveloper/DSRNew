@@ -7,16 +7,26 @@ import 'package:jivodsr/features/items/domain/entities/catalog_item.dart';
 import 'package:jivodsr/features/items/domain/entities/item_category.dart';
 import 'package:jivodsr/features/items/domain/repositories/items_repository.dart';
 
+final promoterCatalogProvider = Provider<bool>(
+  (ref) => false,
+  dependencies: [],
+);
+
 final itemsRepositoryProvider = Provider<ItemsRepository>((ref) {
-  return ItemsRepositoryImpl(ItemsRemoteDatasource(ref.watch(dioProvider)));
-});
+  return ItemsRepositoryImpl(
+    ItemsRemoteDatasource(
+      ref.watch(dioProvider),
+      promoterSales: ref.watch(promoterCatalogProvider),
+    ),
+  );
+}, dependencies: [promoterCatalogProvider]);
 
 final itemCategoriesProvider = FutureProvider.autoDispose<List<ItemCategory>>((
   ref,
 ) {
   ref.watch(authControllerProvider);
   return ref.watch(itemsRepositoryProvider).getCategories();
-});
+}, dependencies: [itemsRepositoryProvider]);
 
 final categoryItemsProvider = FutureProvider.autoDispose
     .family<CatalogPage, ({int categoryId, int page})>((ref, query) {
@@ -24,11 +34,12 @@ final categoryItemsProvider = FutureProvider.autoDispose
       return ref
           .watch(itemsRepositoryProvider)
           .getItems(categoryId: query.categoryId, page: query.page);
-    });
+    }, dependencies: [itemsRepositoryProvider]);
 
 final itemsCategoryFilterProvider =
     NotifierProvider.autoDispose<ItemsCategoryFilter, int?>(
       ItemsCategoryFilter.new,
+      dependencies: [],
     );
 
 class ItemsCategoryFilter extends Notifier<int?> {
@@ -59,6 +70,11 @@ class ItemsListState {
 final itemsListProvider =
     AsyncNotifierProvider.autoDispose<ItemsListController, ItemsListState>(
       ItemsListController.new,
+      dependencies: [
+        itemsRepositoryProvider,
+        itemsCategoryFilterProvider,
+        promoterCatalogProvider,
+      ],
     );
 
 class ItemsListController extends AsyncNotifier<ItemsListState> {
@@ -66,6 +82,9 @@ class ItemsListController extends AsyncNotifier<ItemsListState> {
   Future<ItemsListState> build() async {
     ref.watch(authControllerProvider);
     final categoryId = ref.watch(itemsCategoryFilterProvider);
+    if (ref.watch(promoterCatalogProvider) && categoryId == null) {
+      return const ItemsListState(items: [], count: 0, hasNext: false);
+    }
     final result = await ref
         .watch(itemsRepositoryProvider)
         .getItems(categoryId: categoryId);
