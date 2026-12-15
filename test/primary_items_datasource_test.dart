@@ -45,7 +45,10 @@ void main() {
           },
         ),
       );
-      final page = await ItemsRemoteDatasource(dio).getItems(categoryId: 13);
+      final page = await ItemsRemoteDatasource(
+        dio,
+        primaryStock: true,
+      ).getItems(categoryId: 13);
       expect(page.count, 2);
       expect(page.hasNext, isFalse);
       expect(page.items.map((item) => item.id), [419, 348]);

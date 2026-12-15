@@ -20,6 +20,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _obscurePassword = true;
   bool _isrememberMe = false;
 
+  // void _triggerTestError() {
+  //   // Set a debugger breakpoint here, then tap "Trigger test error".
+  //   throw StateError('Intentional login screen error for debugging.');
+  // }
+
   @override
   void dispose() {
     _usernameController.dispose();
@@ -84,6 +89,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Resize the window across 600 logical pixels to try this layout breakpoint.
+    final isWideScreen = MediaQuery.sizeOf(context).width >= 600;
     final brightness = Theme.of(context).brightness;
     final colors = ColorScheme.fromSeed(
       seedColor: AppColors.primaryColor,
@@ -152,7 +159,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(isWideScreen ? 32 : 24),
                     decoration: BoxDecoration(
                       color: colors.surface,
                       borderRadius: BorderRadius.circular(24),
@@ -311,6 +318,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     : const Text('Sign in'),
                               ),
                             ),
+                            // if (kDebugMode) ...[
+                            //   const SizedBox(height: 12),
+                            //   Center(
+                            //     child: TextButton.icon(
+                            //       onPressed: _triggerTestError,
+                            //       icon: const Icon(Icons.bug_report_outlined),
+                            //       label: const Text('Trigger test error'),
+                            //     ),
+                            //   ),
+                            // ],
                           ],
                         ),
                       ),

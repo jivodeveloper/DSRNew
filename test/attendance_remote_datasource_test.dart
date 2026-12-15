@@ -4,6 +4,77 @@ import 'package:jivodsr/features/attendance/data/datasources/attendance_remote_d
 import 'package:jivodsr/features/attendance/data/repositories/attendance_repository_impl.dart';
 
 void main() {
+  test('today reads the saved shop from the punch retailer field', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+          Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {
+              'date': '2026-12-11',
+              'status': 'P',
+              'punchIn': '2026-12-11T09:57:07.031642Z',
+              'punchOut': null,
+              'workedMinutes': 0,
+              'workedHours': '0:00',
+              'inProgress': true,
+              'punches': [
+                {
+                  'id': 478401,
+                  'status': 'P',
+                  'timeStamp': '2026-12-11T09:57:07.031642Z',
+                  'retailer': 13501,
+                  'hasImage': true,
+                },
+              ],
+            },
+          ),
+        ),
+      ),
+    );
+
+    final day = await AttendanceRepositoryImpl(
+      AttendanceRemoteDatasource(dio),
+    ).getToday();
+
+    expect(day.retailerId, 13501);
+    expect(day.isPresent, isTrue);
+    expect(day.canRecordPromoterSales, isTrue);
+  });
+
+  for (final inPunch in [false, true]) {
+    test(
+      'today preserves retailer ID from ${inPunch ? 'punch' : 'day'}',
+      () async {
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) => handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: {
+                  'date': '2026-12-11',
+                  'status': 'P',
+                  if (!inPunch) 'retailerId': 456,
+                  'punches': [
+                    {'id': 101, 'status': 'P', if (inPunch) 'retailerId': 456},
+                    {'id': 102, 'status': 'EOD'},
+                  ],
+                },
+              ),
+            ),
+          ),
+        );
+        final day = await AttendanceRepositoryImpl(
+          AttendanceRemoteDatasource(dio),
+        ).getToday();
+        expect(day.retailerId, 456);
+      },
+    );
+  }
   for (final attendanceId in <int?>[101, null]) {
     test('today preserves attendance ID $attendanceId from punches', () async {
       final dio = Dio();
@@ -29,6 +100,7 @@ void main() {
         AttendanceRemoteDatasource(dio),
       ).getToday();
       expect(day.attendanceId, attendanceId);
+      expect(day.retailerId, isNull);
     });
   }
 

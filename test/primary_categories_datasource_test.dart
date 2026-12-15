@@ -27,7 +27,10 @@ void main() {
           },
         ),
       );
-      final categories = await ItemsRemoteDatasource(dio).getCategories();
+      final categories = await ItemsRemoteDatasource(
+        dio,
+        primaryStock: true,
+      ).getCategories();
       expect(categories.map((category) => category.id), [13, 1]);
       expect(categories.map((category) => category.name), [
         'Beverages',
@@ -65,7 +68,10 @@ void main() {
           },
         ),
       );
-      final categories = await ItemsRemoteDatasource(dio).getCategories();
+      final categories = await ItemsRemoteDatasource(
+        dio,
+        primaryStock: true,
+      ).getCategories();
       expect(calls, 2);
       expect(categories.length, 2);
     },

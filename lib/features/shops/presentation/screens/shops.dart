@@ -9,6 +9,7 @@ import 'package:jivodsr/features/attendance/presentation/providers/attendance_pr
 import 'package:jivodsr/features/shops/domain/entities/shop.dart';
 import 'package:jivodsr/features/shops/domain/entities/shop_section.dart';
 import 'package:jivodsr/features/shops/presentation/providers/shops_provider.dart';
+import 'package:jivodsr/features/salesentry/presentation/screens/so_salesentry.dart';
 
 class Shops extends ConsumerStatefulWidget {
   const Shops({super.key});
@@ -147,6 +148,20 @@ class _ShopsState extends ConsumerState<Shops> {
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 14),
+            child: Row(
+              children: [
+                Icon(Icons.receipt_long_outlined, color: AppColors.activeFg),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Select a shop below and tap New sale to enter a sale.',
+                  ),
+                ),
+              ],
+            ),
+          ),
           SegmentedSwitch<ShopSection>(
             options: const {
               ShopSection.allShops: 'All shops',
@@ -397,6 +412,25 @@ class _ShopCard extends StatelessWidget {
                   icon: const Icon(Icons.call_outlined, size: 20),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
+                key: ValueKey('new-sale-${shop.retailerId}'),
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                label: const Text('New sale'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.activeBg,
+                  foregroundColor: AppColors.activeFg,
+                ),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => SoSalesentry(shop: shop),
+                      ),
+                    ),
+              ),
             ),
           ],
         ),
