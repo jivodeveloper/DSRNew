@@ -42,6 +42,7 @@ class UserDetails {
     this.fromDate,
     this.toDate,
     this.personId,
+    this.fieldMode,
   });
 
   final String fullName;
@@ -75,7 +76,6 @@ class UserDetails {
   final DateTime? fromDate;
   final DateTime? toDate;
   final int? personId;
-
   final int id;
   final String username;
   final String email;
@@ -87,6 +87,11 @@ class UserDetails {
   final String organizationName;
   final bool isSuperuser;
   final Map<String, ModulePermission> permissions;
+  final String? fieldMode;
+
+  bool get isPromoter =>
+      RegExp(r'^PROMOTER(?:$|[\s(])')
+          .hasMatch(personType?.trim().toUpperCase() ?? '');
 
   String get name {
     if (fullName.trim().isNotEmpty) return fullName.trim();
@@ -201,6 +206,7 @@ class UserDetails {
           ),
         ),
       ),
+      fieldMode: json['fieldMode'] as String?,
     );
   }
 

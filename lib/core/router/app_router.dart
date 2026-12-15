@@ -4,8 +4,11 @@ import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart
 import 'package:jivodsr/features/auth/presentation/screens/login_screen.dart';
 import 'package:jivodsr/features/auth/presentation/screens/splash_screen.dart';
 import 'package:jivodsr/features/dashboard/presentation/screens/dashboard.dart';
-import 'package:jivodsr/features/shops/presentation/screens/shops.dart';
+import 'package:jivodsr/core/router/shell/sales_workspace.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
+import 'package:jivodsr/features/distributorStock/opening/presentation/screens/distributorscreen.dart';
+import 'package:jivodsr/features/items/presentation/screens/items_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jivodsr/core/router/router_refresh.dart';
 import 'package:jivodsr/core/router/routes.dart';
@@ -56,6 +59,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.login,
         builder: (context, state) => const LoginScreen(),
       ),
+      GoRoute(
+        path: Routes.items,
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('Items')),
+          body: const ItemsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.distributors,
+        builder: (context, state) => const Distributorscreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationshell) {
           return MainShell(
@@ -80,7 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.shops,
                 builder: (context, state) {
-                  return const Shops();
+                  return const SalesWorkspace();
                 },
               ),
             ],

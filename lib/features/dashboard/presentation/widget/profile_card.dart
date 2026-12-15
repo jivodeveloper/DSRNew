@@ -15,8 +15,6 @@ class ProfileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Today's attendance pill, or null while loading / on error
-    // so we never flash a wrong status.
     final todayPill = ref
         .watch(attendanceMonthProvider)
         .when<Widget?>(

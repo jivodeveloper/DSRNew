@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jivodsr/core/router/routes.dart';
+import 'package:jivodsr/features/attendance/presentation/providers/attendance_providers.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart';
+import 'package:jivodsr/features/dashboard/presentation/providers/dashboard_provider.dart';
 
 class MainShell extends ConsumerWidget {
   const MainShell({
@@ -13,9 +16,16 @@ class MainShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   final String location;
 
-  static const _titles = ['Dashboard', 'Shops', 'Attendance'];
+  void _changeTab(int index, WidgetRef ref) {
+    // 1 = Shops, 2 = Attendance
+    if (index == 1 || index == 2) {
+      ref.invalidate(attendanceTodayProvider);
+    }
 
-  void _changeTab(int index) {
+    if (index == 2) {
+      ref.invalidate(attendanceMonthProvider);
+    }
+
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -25,10 +35,20 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = navigationShell.currentIndex;
+    final details = ref.watch(userDetailsProvider).value;
+    final isPromoter = details?.isPromoter ?? false;
+    final salesLabel = details == null
+        ? 'Sales'
+        : isPromoter
+        ? 'Sales Entry'
+        : 'Shops';
+    final salesIcon = isPromoter
+        ? Icons.receipt_long_outlined
+        : Icons.storefront_outlined;
+    final titles = ['Dashboard', salesLabel, 'Attendance'];
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[currentIndex])),
-
+      appBar: AppBar(title: Text(titles[currentIndex])),
       drawer: Drawer(
         child: SafeArea(
           child: Column(
@@ -62,17 +82,17 @@ class MainShell extends ConsumerWidget {
                 selected: currentIndex == 0,
                 onTap: () {
                   Navigator.pop(context);
-                  _changeTab(0);
+                  _changeTab(0, ref);
                 },
               ),
 
               ListTile(
-                leading: const Icon(Icons.storefront_outlined),
-                title: const Text('Shops'),
+                leading: Icon(salesIcon),
+                title: Text(salesLabel),
                 selected: currentIndex == 1,
                 onTap: () {
                   Navigator.pop(context);
-                  _changeTab(1);
+                  _changeTab(1, ref);
                 },
               ),
 
@@ -82,7 +102,25 @@ class MainShell extends ConsumerWidget {
                 selected: currentIndex == 2,
                 onTap: () {
                   Navigator.pop(context);
-                  _changeTab(2);
+                  _changeTab(2, ref);
+                },
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Items'),
+                onTap: () {
+                  Navigator.pop(context);
+                  context.push(Routes.items);
+                },
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Stock & Distributors'),
+                onTap: () {
+                  Navigator.pop(context);
+                  context.push(Routes.distributors);
                 },
               ),
 
@@ -115,21 +153,23 @@ class MainShell extends ConsumerWidget {
 
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
-        onDestinationSelected: _changeTab,
-        destinations: const [
-          NavigationDestination(
+        onDestinationSelected: (index) => _changeTab(index, ref),
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
             label: 'Dashboard',
           ),
 
           NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Shops',
+            icon: Icon(salesIcon),
+            selectedIcon: Icon(
+              isPromoter ? Icons.receipt_long : Icons.storefront,
+            ),
+            label: salesLabel,
           ),
 
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.event_available_outlined),
             selectedIcon: Icon(Icons.event_available),
             label: 'Attendance',

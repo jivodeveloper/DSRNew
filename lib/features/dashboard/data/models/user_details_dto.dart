@@ -44,6 +44,7 @@ class UserDetailsDto {
     this.fromDate,
     this.toDate,
     this.personId,
+    this.fieldMode,
   });
 
   final String fullName;
@@ -89,6 +90,7 @@ class UserDetailsDto {
   final String organizationName;
   final bool isSuperuser;
   final Map<String, ModulePermission> permissions;
+  final String? fieldMode;
 
   factory UserDetailsDto.fromJson(Map<String, dynamic> json) {
     final permissionsJson = json['permissions'] as Map<String, dynamic>? ?? {};
@@ -164,6 +166,7 @@ class UserDetailsDto {
           ),
         ),
       ),
+      fieldMode: json['fieldMode'] as String?,
     );
   }
 
@@ -211,6 +214,7 @@ class UserDetailsDto {
       organizationName: organizationName,
       isSuperuser: isSuperuser,
       permissions: permissions,
+      fieldMode: fieldMode,
     );
   }
 }

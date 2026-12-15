@@ -1,10 +1,13 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jivodsr/core/error/app_exception.dart';
+import 'package:jivodsr/features/attendance/data/datasources/attendance_remote_datasource.dart';
+import 'package:jivodsr/features/attendance/data/repositories/attendance_repository_impl.dart';
 import 'package:jivodsr/features/attendance/domain/entities/attendance_day.dart';
 import 'package:jivodsr/features/attendance/domain/entities/attendance_month.dart';
-import 'package:jivodsr/features/attendance/domain/entities/attendance_status.dart';
+import 'package:jivodsr/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_controller.dart';
 import 'package:jivodsr/features/auth/presentation/providers/auth_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jivodsr/core/error/app_exception.dart';
+import 'package:jivodsr/core/network/dio_client.dart';
 
 final attendanceMonthProvider = FutureProvider.autoDispose<AttendanceMonth>((
   ref,
@@ -14,45 +17,28 @@ final attendanceMonthProvider = FutureProvider.autoDispose<AttendanceMonth>((
     throw const UnauthorizedException();
   }
 
-  await Future.delayed(const Duration(milliseconds: 600));
-  return _fakeMonth(DateTime.now());
+  return ref.watch(attendanceRepositoryProvider).getMonth();
 });
 
-AttendanceMonth _fakeMonth(DateTime now) {
-  final days = <AttendanceDay>[];
+final attendanceRemoteDatasourceProvider = Provider<AttendanceRemoteDatasource>(
+  (ref) {
+    return AttendanceRemoteDatasource(ref.watch(dioProvider));
+  },
+);
 
-  for (var d = 1; d <= now.day; d++) {
-    final date = DateTime(now.year, now.month, d);
+final attendanceRepositoryProvider = Provider<AttendanceRepository>((ref) {
+  return AttendanceRepositoryImpl(
+    ref.watch(attendanceRemoteDatasourceProvider),
+  );
+});
 
-    final AttendanceStatus status;
-    if (date.weekday == DateTime.sunday) {
-      status = AttendanceStatus.weekOff;
-    } else if (d == 7 || d == 15) {
-      status = AttendanceStatus.absent;
-    } else if (d == 9 || d == 17) {
-      status = AttendanceStatus.halfDay;
-    } else {
-      status = AttendanceStatus.present;
-    }
+final attendanceTodayProvider = FutureProvider.autoDispose<AttendanceDay>((
+  ref,
+) async {
+  final authStatus = ref.watch(authControllerProvider);
 
-    final worked =
-        status == AttendanceStatus.present ||
-        status == AttendanceStatus.halfDay;
-
-    final isToday = d == now.day;
-    final outHour = status == AttendanceStatus.halfDay ? 13 : 18;
-
-    days.add(
-      AttendanceDay(
-        date: date,
-        status: status,
-        punchIn: worked ? DateTime(now.year, now.month, d, 9, 41) : null,
-        punchOut: worked && !isToday
-            ? DateTime(now.year, now.month, d, outHour, 5)
-            : null,
-      ),
-    );
+  if (authStatus != AuthStatus.authenticated) {
+    throw const UnauthorizedException();
   }
-
-  return AttendanceMonth(year: now.year, month: now.month, days: days);
-}
+  return ref.watch(attendanceRepositoryProvider).getToday();
+});
