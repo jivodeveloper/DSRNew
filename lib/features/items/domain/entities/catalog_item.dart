@@ -19,10 +19,10 @@ class CatalogItem {
 
   factory CatalogItem.fromJson(Map<String, dynamic> json) => CatalogItem(
     id: (json['id'] as num).toInt(),
-    name: json['itemName'] as String,
+    name: (json['itemName'] ?? json['name'] ?? json['label']) as String,
     code: json['itemCode'] as String?,
     groupName: json['itemGroupName'] as String?,
-    unitName: json['unitName'] as String?,
+    unitName: (json['unitName'] ?? json['unit']) as String?,
     price: json['price'] as String?,
     mrp: json['MRP'] as String?,
   );

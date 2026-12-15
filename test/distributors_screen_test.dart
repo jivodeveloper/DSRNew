@@ -55,12 +55,14 @@ class _ItemsRepository implements ItemsRepository {
   ];
 
   @override
-  Future<CatalogPage> getItems({int? categoryId, int page = 1}) async =>
-      CatalogPage(
-        count: 1,
-        items: [CatalogItem(id: 1, name: 'Sample item', unitName: unitName)],
-        hasNext: false,
-      );
+  Future<CatalogPage> getItems({int? categoryId, int page = 1}) async {
+    expect(categoryId, 1);
+    return CatalogPage(
+      count: 1,
+      items: [CatalogItem(id: 1, name: 'Sample item', unitName: unitName)],
+      hasNext: false,
+    );
+  }
 }
 
 class _Repository implements DistributorStockRepo {
@@ -366,7 +368,7 @@ void main() {
       await tester.tap(_option(1));
       await tester.pumpAndSettle();
       expect(find.text('Distributor 1'), findsOneWidget);
-      expect(find.text('All items'), findsOneWidget);
+      expect(find.text('Filtered items'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('distributor-selector')));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Close'));

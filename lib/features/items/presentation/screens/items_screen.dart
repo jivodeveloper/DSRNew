@@ -168,6 +168,17 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
   Widget _buildCategoryFilter() {
     final categoryId = ref.watch(itemsCategoryFilterProvider);
     final categories = ref.watch(itemCategoriesProvider);
+    final requiresCategory = ref.watch(itemsRequireCategoryProvider);
+    final options = categories.asData?.value;
+    if (requiresCategory &&
+        categoryId == null &&
+        options != null &&
+        options.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ref.read(itemsCategoryFilterProvider) != null) return;
+        _selectCategory(options.first.id);
+      });
+    }
     return categories.when(
       loading: () => const LinearProgressIndicator(),
       error: (error, _) => Wrap(
@@ -179,7 +190,7 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
             onPressed: () => ref.invalidate(itemCategoriesProvider),
             child: const Text('Retry filters'),
           ),
-          if (categoryId != null)
+          if (categoryId != null && !requiresCategory)
             TextButton(
               onPressed: () => _selectCategory(null),
               child: const Text('Clear filter'),
@@ -196,10 +207,11 @@ class _ItemsScreenState extends ConsumerState<ItemsScreen> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         items: [
-          const DropdownMenuItem<int?>(
-            value: null,
-            child: Text('All categories'),
-          ),
+          if (!requiresCategory)
+            const DropdownMenuItem<int?>(
+              value: null,
+              child: Text('All categories'),
+            ),
           for (final category in options)
             DropdownMenuItem<int?>(
               value: category.id,

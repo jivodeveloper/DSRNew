@@ -7,6 +7,11 @@ import 'package:jivodsr/features/items/domain/entities/catalog_item.dart';
 import 'package:jivodsr/features/items/domain/entities/item_category.dart';
 import 'package:jivodsr/features/items/domain/repositories/items_repository.dart';
 
+final itemsRequireCategoryProvider = Provider<bool>(
+  (ref) => false,
+  dependencies: [],
+);
+
 final itemsRepositoryProvider = Provider<ItemsRepository>((ref) {
   return ItemsRepositoryImpl(ItemsRemoteDatasource(ref.watch(dioProvider)));
 });
@@ -59,6 +64,7 @@ class ItemsListState {
 final itemsListProvider =
     AsyncNotifierProvider.autoDispose<ItemsListController, ItemsListState>(
       ItemsListController.new,
+      dependencies: [itemsRequireCategoryProvider],
     );
 
 class ItemsListController extends AsyncNotifier<ItemsListState> {
@@ -66,6 +72,9 @@ class ItemsListController extends AsyncNotifier<ItemsListState> {
   Future<ItemsListState> build() async {
     ref.watch(authControllerProvider);
     final categoryId = ref.watch(itemsCategoryFilterProvider);
+    if (ref.watch(itemsRequireCategoryProvider) && categoryId == null) {
+      return const ItemsListState(items: [], count: 0, hasNext: false);
+    }
     final result = await ref
         .watch(itemsRepositoryProvider)
         .getItems(categoryId: categoryId);

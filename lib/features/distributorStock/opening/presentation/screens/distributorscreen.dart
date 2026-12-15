@@ -310,7 +310,8 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
         actions: [
           IconButton(
             tooltip: 'Refresh distributors',
-            onPressed: distributors.isLoading || _submitting || _pickingAttachment
+            onPressed:
+                distributors.isLoading || _submitting || _pickingAttachment
                 ? null
                 : _refresh,
             icon: const Icon(Icons.refresh_rounded),
@@ -383,6 +384,9 @@ class _DistributorscreenState extends ConsumerState<Distributorscreen> {
                       : ProviderScope(
                           key: ValueKey('${selected.id}-$_draftVersion'),
                           overrides: [
+                            itemsRequireCategoryProvider.overrideWithValue(
+                              true,
+                            ),
                             itemsCategoryFilterProvider.overrideWith(
                               ItemsCategoryFilter.new,
                             ),

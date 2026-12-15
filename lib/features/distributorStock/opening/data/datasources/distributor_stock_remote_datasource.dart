@@ -14,7 +14,7 @@ class DistributorStockRemoteDatasource {
   Future<DistributorPage> getDistributors() async {
     try {
       final response = await _dio.get<Map<String, dynamic>>(
-        'distributor/distributors/',
+        'distributor/user/distributors/',
       );
 
       final data = response.data;
