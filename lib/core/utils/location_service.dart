@@ -25,7 +25,7 @@ class LocationService {
 
     if (permission != LocationPermission.whileInUse &&
         permission != LocationPermission.always) {
-      throw Exception('Location permission is required for attendance.');
+      throw Exception('Location permission is required to continue.');
     }
 
     final LocationSettings settings =

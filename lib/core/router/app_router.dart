@@ -5,6 +5,7 @@ import 'package:jivodsr/features/auth/presentation/screens/login_screen.dart';
 import 'package:jivodsr/features/auth/presentation/screens/splash_screen.dart';
 import 'package:jivodsr/features/dashboard/presentation/screens/dashboard.dart';
 import 'package:jivodsr/core/router/shell/sales_workspace.dart';
+import 'package:jivodsr/features/newshop/presentation/screens/new_shop_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:jivodsr/features/distributorStock/opening/presentation/screens/distributorscreen.dart';
@@ -65,6 +66,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           appBar: AppBar(title: const Text('Items')),
           body: const ItemsScreen(),
         ),
+      ),
+      GoRoute(
+        path: Routes.newShop,
+        builder: (context, state) => const NewShopScreen(),
       ),
       GoRoute(
         path: Routes.distributors,

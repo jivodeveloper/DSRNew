@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jivodsr/core/router/routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:jivodsr/core/theme/app_colors.dart';
 import 'package:jivodsr/core/theme/app_text_styles.dart';
@@ -19,6 +21,14 @@ class Shops extends ConsumerStatefulWidget {
 }
 
 class _ShopsState extends ConsumerState<Shops> {
+  Future<void> _openNewShop() async {
+    final submitted = await context.push<bool>(Routes.newShop);
+    if (!mounted || submitted != true) return;
+    ref.invalidate(shopsProvider);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Shop request submitted.')));
+  }
+
   ShopSection _selectedSection = ShopSection.allShops;
   String get _emptyMessage => switch (_selectedSection) {
     ShopSection.allShops => 'No assigned shops found.',
@@ -144,111 +154,121 @@ class _ShopsState extends ConsumerState<Shops> {
     }
     final provider = shopsProvider(_selectedSection);
     final shopsAsync = ref.watch(provider);
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 14),
-            child: Row(
-              children: [
-                Icon(Icons.receipt_long_outlined, color: AppColors.activeFg),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Select a shop below and tap New sale to enter a sale.',
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('new-shop-button'),
+        onPressed: _openNewShop,
+        icon: const Icon(Icons.add_business_outlined),
+        label: const Text('New shop'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.receipt_long_outlined, color: AppColors.activeFg),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Select a shop below and tap New sale to enter a sale.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SegmentedSwitch<ShopSection>(
+              options: const {
+                ShopSection.allShops: 'All shops',
+                ShopSection.beat: 'Beat',
+                ShopSection.distributors: 'Distributors',
+                ShopSection.uncovered: 'Uncovered',
+              },
+              selected: _selectedSection,
+              onChanged: (section) {
+                setState(() {
+                  _selectedSection = section;
+                });
+              },
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: shopsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stackTrace) => Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 40,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Unable to load shops.',
+                        style: AppTextStyles.secondary,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => ref.invalidate(provider),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Retry'),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          SegmentedSwitch<ShopSection>(
-            options: const {
-              ShopSection.allShops: 'All shops',
-              ShopSection.beat: 'Beat',
-              ShopSection.distributors: 'Distributors',
-              ShopSection.uncovered: 'Uncovered',
-            },
-            selected: _selectedSection,
-            onChanged: (section) {
-              setState(() {
-                _selectedSection = section;
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: shopsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 40,
-                      color: AppColors.textMuted,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Unable to load shops.',
-                      style: AppTextStyles.secondary,
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: () => ref.invalidate(provider),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                  ],
+                data: (page) => RefreshIndicator(
+                  onRefresh: () => ref.refresh(provider.future),
+                  child: page.results.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            const SizedBox(height: 80),
+                            const Icon(
+                              Icons.storefront_outlined,
+                              size: 48,
+                              color: AppColors.textMuted,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _emptyMessage,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.secondary,
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 88),
+                          key: PageStorageKey(_selectedSection),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: page.results.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  'Showing ${page.results.length} of '
+                                  '${page.count}',
+                                  style: AppTextStyles.caption,
+                                ),
+                              );
+                            }
+
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _ShopCard(shop: page.results[index - 1]),
+                            );
+                          },
+                        ),
                 ),
               ),
-              data: (page) => RefreshIndicator(
-                onRefresh: () => ref.refresh(provider.future),
-                child: page.results.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          const SizedBox(height: 80),
-                          const Icon(
-                            Icons.storefront_outlined,
-                            size: 48,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            _emptyMessage,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.secondary,
-                          ),
-                        ],
-                      )
-                    : ListView.builder(
-                        key: PageStorageKey(_selectedSection),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: page.results.length + 1,
-                        itemBuilder: (context, index) {
-                          if (index == 0) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Text(
-                                'Showing ${page.results.length} of '
-                                '${page.count}',
-                                style: AppTextStyles.caption,
-                              ),
-                            );
-                          }
-
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _ShopCard(shop: page.results[index - 1]),
-                          );
-                        },
-                      ),
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
